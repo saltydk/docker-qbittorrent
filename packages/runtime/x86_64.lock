@@ -1,6 +1,6 @@
 # apk-lock: 1
 # architecture: x86_64
-# parent: saltydk/alpine-s6overlay:sha-e92f4ca276c3c155d85d96c001116c943cd6a10e@sha256:751dac2842496cf0162b8bc59b2f16baf2538c217d1c3f38267ec8b5863d6d54
+# parent: saltydk/alpine-s6overlay:sha-05f8b55b0800bf1c2751dd41c639cee2be43e287@sha256:24082329f0d20e152bb01d51722db56a8cd4041c626ac5b07a59504ceb441f6d
 # requests-sha256: 441b3f3d4d68a277cc15c971403de38bd775bb0a54735db6c2652f9cf483d898
 7zip=26.01-r0
 acl-libs=2.3.2-r1
@@ -13,8 +13,8 @@ bash=5.3.9-r1
 bind-libs=9.20.30-r0
 bind-tools=9.20.30-r0
 brotli-libs=1.2.1-r0
-busybox=1.37.0-r32
-busybox-binsh=1.37.0-r32
+busybox=1.37.0-r34
+busybox-binsh=1.37.0-r34
 c-ares=1.34.9-r0
 ca-certificates=20261020-r0
 ca-certificates-bundle=20261020-r0
@@ -79,8 +79,8 @@ scanelf=1.3.9-r1
 sed=4.9-r2
 shadow=4.20.4-r0
 skalibs-libs=2.15.0.0-r0
-sqlite-libs=3.54.1-r0
-ssl_client=1.37.0-r32
+sqlite-libs=3.54.1-r1
+ssl_client=1.37.0-r34
 tar=1.35-r5
 tinyxml2=11.0.0-r0
 tzdata=2026f-r0
