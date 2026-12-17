@@ -15,6 +15,7 @@ jobs:
       github.event.workflow_run.event != 'pull_request' &&
       contains(fromJSON('["success", "failure", "timed_out", "startup_failure", "cancelled"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check for a build notification
         id: details
@@ -32,7 +33,7 @@ jobs:
           always() &&
           (github.event.workflow_run.conclusion != 'success' ||
            steps.details.outputs.found == 'true' || steps.details.outcome == 'failure')
-        uses: saltyorg/github-actions/notify@v1.2.0
+        uses: saltyorg/github-actions/notify@v1.6.0
         with:
           github-token: ${{ github.token }}
           discord-webhook: ${{ secrets.DISCORD_WEBHOOK }}

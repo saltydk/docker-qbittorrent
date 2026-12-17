@@ -31,7 +31,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 concurrency:
   # Updater-called builds must not wait on their parent updater's group.
@@ -44,12 +43,14 @@ env:
 jobs:
   static:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       skip-build: ${{ steps.verify.outputs.skip-build }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Run updater tests
         run: python3 -m unittest discover -s tests -v
@@ -74,23 +75,25 @@ jobs:
           shellcheck -s bash root/etc/services.d/qbittorrent/run root-legacy/etc/services.d/qbittorrent/run
 
       - name: Check workflows
-        uses: docker://rhysd/actionlint:1.7.12
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
         with:
           args: '-ignore "unexpected key .queue. for .concurrency. section"'
 
 
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       has-builds: ${{ steps.matrix.outputs.has-builds }}
       candidate-matrix: ${{ steps.matrix.outputs.candidate-matrix }}
       publish-matrix: ${{ steps.matrix.outputs.publish-matrix }}
       locks-sha: ${{ steps.locks.outputs.locks-sha }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Select image variants
         id: matrix
@@ -124,19 +127,22 @@ jobs:
       - prepare
     if: needs.prepare.outputs.has-builds == 'true' && needs.static.outputs.skip-build != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.candidate-matrix) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4.3.0
+        if: matrix.platform != 'linux/amd64'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4.3.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Capture published baseline
         run: >-
@@ -150,7 +156,7 @@ jobs:
           --output baseline.json
 
       - name: Build candidate
-        uses: docker/build-push-action@v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -194,16 +200,17 @@ jobs:
 
       - name: Upload candidate report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qbittorrent-candidate-${{ matrix.variant }}-${{ matrix.platform_slug }}
           path: candidate-${{ matrix.variant }}-${{ matrix.platform_slug }}.json
           if-no-files-found: error
+          retention-days: 30
 
       - name: Scan candidate with shared container tooling
         id: security
         if: ${{ !cancelled() }}
-        uses: saltyorg/github-actions/container-scan@v1.4.4
+        uses: saltyorg/github-actions/container-scan@v1.6.0
         with:
           image: local/qbittorrent:${{ matrix.variant }}-${{ matrix.platform_slug }}-${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
           name: ${{ matrix.variant }}
@@ -217,11 +224,12 @@ jobs:
       - name: Retain candidate security reports
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docker-qbittorrent-security-candidate-${{ matrix.variant }}-${{ matrix.platform_slug }}
           path: security/${{ matrix.variant }}-${{ matrix.platform_slug }}
           if-no-files-found: warn
+          retention-days: 30
 
   publish:
     concurrency:
@@ -237,24 +245,26 @@ jobs:
       needs.prepare.outputs.has-builds == 'true' &&
       needs.test-candidate.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.publish-matrix) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4.3.0
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4.3.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Docker metadata
         id: meta
-        uses: docker/metadata-action@v6.2.0
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
           labels: |
@@ -262,7 +272,7 @@ jobs:
             io.saltydk.image-inputs.sha256=${{ matrix.input_sha }}
 
       - name: Login to Docker Hub
-        uses: docker/login-action@v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -285,7 +295,7 @@ jobs:
       - name: Publish image
         id: docker-build
         if: steps.source-guard.outputs.eligible == 'true'
-        uses: docker/build-push-action@v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -338,13 +348,14 @@ jobs:
 
       - name: Upload published tags
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qbittorrent-published-${{ matrix.variant }}
           path: |
             publication-${{ matrix.variant }}-outcomes.txt
             published-${{ matrix.variant }}.txt
           if-no-files-found: error
+          retention-days: 30
 
   acceptance:
     outputs:
@@ -361,16 +372,18 @@ jobs:
       - test-candidate
       - publish
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Download candidate reports
         if: needs.prepare.outputs.has-builds == 'true'
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: qbittorrent-candidate-*
           path: candidate-reports
@@ -379,7 +392,7 @@ jobs:
       - name: Download update report
         if: inputs.has-update-report
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: qbittorrent-update-report
           path: update-reports
@@ -387,7 +400,7 @@ jobs:
       - name: Download publication records
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: qbittorrent-published-*
           path: published-tags
@@ -421,11 +434,12 @@ jobs:
 
       - name: Upload grouped build report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qbittorrent-build-report-${{ inputs.source-sha || github.event.pull_request.head.sha || github.sha }}
           path: build-report.json
           if-no-files-found: error
+          retention-days: 30
 
       - name: Write notification details
         if: always() && needs.prepare.outputs.has-builds == 'true' && (needs.publish.result != 'success' || steps.report.outputs.has-publications == 'true')
@@ -441,11 +455,12 @@ jobs:
 
       - name: Upload notification details
         if: always() && needs.prepare.outputs.has-builds == 'true' && (needs.publish.result != 'success' || steps.report.outputs.has-publications == 'true')
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qbittorrent-notification-${{ github.run_attempt }}
           path: notification.json
           if-no-files-found: error
+          retention-days: 7
 
       - name: Verify required jobs
         env:
