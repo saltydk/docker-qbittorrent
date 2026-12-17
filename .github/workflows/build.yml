@@ -150,7 +150,7 @@ jobs:
           --output baseline.json
 
       - name: Build candidate
-        uses: docker/build-push-action@v7.3.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -285,7 +285,7 @@ jobs:
       - name: Publish image
         id: docker-build
         if: steps.source-guard.outputs.eligible == 'true'
-        uses: docker/build-push-action@v7.3.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
