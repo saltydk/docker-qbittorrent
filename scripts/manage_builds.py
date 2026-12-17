@@ -790,7 +790,7 @@ def prepare_updates(
     report = {
         "schema": 1,
         "kind": "update",
-        "repository": "saltydk/docker-qbittorrent",
+        "repository": "saltyorg/docker-qbittorrent",
         "status": "update-available"
         if files
         else "pending-publication"
@@ -1023,7 +1023,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             failure = {
                 "schema": 1,
                 "kind": "update",
-                "repository": "saltydk/docker-qbittorrent",
+                "repository": "saltyorg/docker-qbittorrent",
                 "status": "waiting-for-base"
                 if isinstance(error, BaseUpdateRequired)
                 else "failed",

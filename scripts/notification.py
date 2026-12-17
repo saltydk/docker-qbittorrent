@@ -7,14 +7,16 @@ import json
 import os
 import re
 import shutil
-import subprocess  # nosec B404 - only a shell-free Git read with validated SHA below.
+
+# Only a shell-free Git read with a validated SHA runs below.
+import subprocess  # nosec B404
 from pathlib import Path
 
 from scripts.manage_builds import DOCKERFILES, VARIANT_ORDER, load_states, parse_variant
 
 TAG = re.compile(r"^release-(.+)_v(.+)-(\d+)$")
 BASE = re.compile(r"^saltydk/alpine-s6overlay:sha-([0-9a-f]{40})@")
-BASE_COMMITS = "https://github.com/saltydk/docker-alpine-s6overlay/commit/"
+BASE_COMMITS = "https://github.com/saltyorg/docker-alpine-s6overlay/commit/"
 
 
 def versions(tag):

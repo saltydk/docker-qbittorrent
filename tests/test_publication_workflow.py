@@ -35,7 +35,7 @@ class PublicationWorkflowTests(unittest.TestCase):
             (self.root / dockerfile.name).symlink_to(dockerfile)
         self.environment = {**os.environ, "PYTHONPATH": str(ROOT)}
         self.report_values = {
-            "repository": "saltydk/docker-qbittorrent",
+            "repository": "saltyorg/docker-qbittorrent",
             "source-sha": "a" * 40,
             "static-result": "success",
             "prepare-result": "success",
