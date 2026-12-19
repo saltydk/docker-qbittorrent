@@ -1,6 +1,6 @@
 # apk-lock: 1
 # architecture: aarch64
-# parent: saltydk/alpine-s6overlay:sha-2e1c5915d05069b1ff92a7f3eadb85112c9d2c57@sha256:da39f588f17fbb4b91786e0868c514cfebb0df5e07369b2e5b81105ab84bdb3c
+# parent: saltydk/alpine-s6overlay:sha-d73b63bab2bedfdeb18cfaafcb19d999c4011307@sha256:48eb3964c7793551e6cf5c893b06301a66673f305a887e6a25b1689e0c3d6bac
 # requests-sha256: 441b3f3d4d68a277cc15c971403de38bd775bb0a54735db6c2652f9cf483d898
 7zip=26.01-r0
 acl-libs=2.3.2-r1
